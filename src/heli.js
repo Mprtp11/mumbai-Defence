@@ -39,8 +39,8 @@ function rotorSound(on,sp){try{if(!on||!G.sound){if(HSND)HSND.g.gain.value=0;ret
 
 function radio(en,mr){toast(en,mr)}
 function newJob(){const n=jobN++;const kind=n===0?'crime':n===1?'rescue':n===2?'chase':['crime','rescue','chase','rescue','crime'][Math.floor(rnd()*5)];
- const s=hspot(n<3?90:70,n<3?320:700);if(!s)return;const place=nearName(s.x,s.y);const J={id:n,kind,x:s.x,y:s.y,place,t:0,state:'on'};
- if(kind==='crime'){J.title=CRIMES[Math.floor(rnd()*CRIMES.length)];J.limit=160;J.e=[];const nt=3+Math.floor(rnd()*3);
+ let s=kind==='crime'&&n>0?gangSpot():null;s=s||hspot(n<3?90:70,n<3?320:700);if(!s)return;const G_=s.gang;const place=G_?G_.n:nearName(s.x,s.y);const J={id:n,kind,x:s.x,y:s.y,place,t:0,state:'on',gang:G_};
+ if(kind==='crime'){J.title=G_?(G_.fort?'Raid on gang HQ':'Gang hideout raid'):CRIMES[Math.floor(rnd()*CRIMES.length)];J.limit=G_&&G_.fort?200:160;J.e=[];const nt=G_&&G_.fort?6+Math.floor(rnd()*3):3+Math.floor(rnd()*3);
   const vn={kind:'van',x:s.x,y:s.y,h:Math.atan2(s.ty,s.tx),hp:55,max:55,cd:2,job:J};ENEM.push(vn);J.e.push(vn);
   for(let i=0;i<nt;i++){let x=s.x,y=s.y;for(let k=0;k<20;k++){const a=rnd()*6.28,r=4+rnd()*8;x=s.x+Math.cos(a)*r;y=s.y+Math.sin(a)*r;if(nearOK(x,y)&&!inObst(x,y))break}const t={kind:'thug',x,y,ax:x,ay:y,hp:10,max:10,cd:1.5+rnd()*2,job:J,k:rnd(),wx:0,wy:0};ENEM.push(t);J.e.push(t)}
   radio('Dispatch: '+J.title+' near '+place,'Armed suspects. Neutralise them.')}

@@ -29,6 +29,7 @@ On a phone, use the joystick plus the Gun / Missile / Camera buttons.
   - **Pursuit** (amber): a getaway car on the road network. Stop it before it escapes.
 - **Fuel:** fly over a yellow fuel point (Marine Drive, Worli, Bandra, Juhu) or the base, or grab parachute supply drops in mid-air.
 - **Altitude:** the helicopter cruises at 30 m and climbs automatically over tall buildings, the Taj dome and the Sea Link.
+- **Gang territory:** a dense basti of tin-roofed shacks spreads across Worli and Bandra East, ruled from four gang chawls. Kala Qila Chawl is the walled fortress HQ, with corner towers and sweeping searchlights; Machhi, Sonar and Lal Batti chawls are the others. Half of all crime calls are raids on a chawl courtyard. Get caught in a searchlight and the guards shoot straighter.
 - **Progression:** a score and ranks from Constable to ACP, plus a shift report at the end.
 
 ## Look
@@ -46,6 +47,8 @@ src/heli.js                helicopter flight, tasks, enemies, weapons
 src/hud.js, src/clean.js   HUD, markers, minimap
 src/poster.js              City of Lights title poster + road glow
 src/light.js               night lighting, ground texture, water glints
+src/slumgen.js             generates the basti and gang chawls into the map data
+src/slum.js                shack/chawl rendering, flags, festoon lights, searchlights, gang raids
 src/patch2.py, patch3.py   build steps
 src/build.sh               rebuilds index.html
 ```

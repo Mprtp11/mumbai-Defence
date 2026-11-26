@@ -1,6 +1,6 @@
 import sys
 s=open('index.html',encoding='utf-8').read()
-hud=open('hud.js',encoding='utf-8').read()+'\n'+open('clean.js',encoding='utf-8').read()+'\n'+open('poster.js',encoding='utf-8').read()+'\n'+open('light.js',encoding='utf-8').read()
+hud=open('hud.js',encoding='utf-8').read()+'\n'+open('clean.js',encoding='utf-8').read()+'\n'+open('poster.js',encoding='utf-8').read()+'\n'+open('light.js',encoding='utf-8').read()+'\n'+open('slum.js',encoding='utf-8').read()
 def rep(a,b):
     global s
     if s.count(a)!=1: sys.exit('COUNT %d: %s'%(s.count(a),a[:90]))

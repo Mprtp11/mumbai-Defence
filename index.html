@@ -510,6 +510,58 @@ function drawMesh(u){
   if(u.onFace)u.onFace(f,pts);
  }}
 
+// ===== Basti (slum) + gang chawls: generated into DATA.blds before the scene is built =====
+const GANG=[],STRINGS=[],GATES=[];
+{
+ let seed=20261126;const rn=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};const R=(a,b)=>a+(b-a)*rn();
+ const pairs_=f=>{const o=[];for(let i=0;i<f.length;i+=2)o.push([f[i],f[i+1]]);return o};
+ const pip_=(x,y,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+ const seas=DATA.sea.map(pairs_);const wet=(x,y)=>seas.some(p=>pip_(x,y,p));
+ const segD=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1;const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L));return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)};
+ const roadNear=(x,y,m)=>DATA.roads.some(r=>{const p=pairs_(r.p);for(let i=1;i<p.length;i++)if(segD(x,y,p[i-1],p[i])<r.w/2+m)return true;return false});
+ // blocks (road centre-lines) that become basti / gang territory
+ const BLK=[[-8,110,265,460],[-8,110,655,760],[-8,110,760,860],[-110,-8,960,1060],[-110,-8,860,960]];
+ const inR=(x,y,r)=>x>r[0]&&x<r[1]&&y>r[2]&&y<r[3];
+ DATA.blds=DATA.blds.filter(b=>{const p=b.p;let cx=0,cy=0;for(let i=0;i<p.length;i+=2){cx+=p[i];cy+=p[i+1]}cx/=p.length/2;cy/=p.length/2;return!BLK.some(r=>inR(cx,cy,r))});
+ const out=[],keep=[];const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+ const add=(n,pts,lv,cc,o)=>{const h=(o&&o.h)||1.4+lv*3.4+.8;out.push(Object.assign({n,p:pts.flat(),h,lv,mapped:false,c:'#999999',r:'flat',st:'chawl',i:'illustrative · '+((o&&o.i)||'chawl, gang territory'),cc,noSign:true},o||{}))};
+ const keepOut=(x0,y0,x1,y1)=>keep.push([x0-3.5,y0-3.5,x1+3.5,y1+3.5]);
+ // --- the fortress chawl: a walled quadrangle with corner towers ---
+ function fortress(cx,cy,name){const A=40,B=34,T=11,TW=14,col=[124,110,100],tw=[104,94,88];const g={n:name,x:cx,y:cy,fort:true,cx,cy,A,B};
+  add(name,rect(cx-A+TW,cy+B-T,cx+A-TW,cy+B),5,col);add(name,rect(cx-A+TW,cy-B,cx-5,cy-B+T),5,col);add(name,rect(cx+5,cy-B,cx+A-TW,cy-B+T),5,col);
+  add(name,rect(cx-A,cy-B+TW,cx-A+T,cy+B-TW),5,col);add(name,rect(cx+A-T,cy-B+TW,cx+A,cy+B-TW),5,col);
+  for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const x0=sx<0?cx-A:cx+A-TW,y0=sy<0?cy-B:cy+B-TW;add(name+' tower',rect(x0,y0,x0+TW,y0+TW),7,tw,{tower:1})}
+  const W2=A+7,B2=B+7,th=.8,wh=4.4,wc=[92,84,78];const wl=(pts)=>add('Compound wall',pts,1,wc,{st:'wall',h:wh,i:'illustrative · fortress wall'});
+  wl(rect(cx-W2,cy+B2-th,cx+W2,cy+B2));wl(rect(cx-W2,cy-B2,cx-6,cy-B2+th));wl(rect(cx+6,cy-B2,cx+W2,cy-B2+th));wl(rect(cx-W2,cy-B2+th,cx-W2+th,cy+B2-th));wl(rect(cx+W2-th,cy-B2+th,cx+W2,cy+B2-th));
+  GATES.push([cx,cy-B2,cx,cy-B]);keepOut(cx-W2,cy-B2,cx+W2,cy+B2);
+  // festoon lights criss-crossing the courtyard
+  for(let i=0;i<4;i++){const u=-A+T+4+i*(2*(A-T)-8)/3;STRINGS.push([[cx+u,cy-B+T,15.5],[cx-u,cy+B-T,15.5]])}
+  g.court=[cx,cy];g.gate=[cx,cy-B2-6];GANG.push(g)}
+ // --- U-shaped gang chawl, open side to the street ---
+ function uChawl(cx,cy,w,d,open,name,col,lv){const T=10,s=open==='S'?1:-1;const yb0=cy+s*(d/2-T),yb1=cy+s*d/2;
+  add(name,rect(cx-w/2,Math.min(yb0,yb1),cx+w/2,Math.max(yb0,yb1)),lv,col);
+  const ya=cy-s*d/2,yc=yb0;add(name,rect(cx-w/2,Math.min(ya,yc),cx-w/2+T,Math.max(ya,yc)),lv,col);add(name,rect(cx+w/2-T,Math.min(ya,yc),cx+w/2,Math.max(ya,yc)),lv,col);
+  keepOut(cx-w/2,cy-d/2,cx+w/2,cy+d/2);
+  for(let i=0;i<3;i++){const u=-w/2+T+3+i*(w-2*T-6)/2;STRINGS.push([[cx+u,yb0,lv*3.4-1],[cx-u+(i-1)*4,ya,lv*3.4-1]])}
+  GANG.push({n:name,x:cx,y:cy,court:[cx,cy-s*3],gate:[cx,cy-s*(d/2+7)]})}
+ fortress(51,362,'Kala Qila Chawl');
+ uChawl(51,808,62,52,'S','Machhi Chawl',[150,184,190],4);
+ uChawl(-59,1010,56,50,'S','Sonar Chawl',[214,184,120],4);
+ uChawl(-59,910,58,48,'N','Lal Batti Chawl',[206,150,140],5);
+ // --- shacks: jittered grid with lanes, tin and tarp roofs ---
+ const WALLS=[[86,132,182],[214,148,160],[78,170,160],[206,170,90],[170,86,70],[150,150,146],[226,220,206],[120,150,90],[190,120,70],[104,96,150],[230,196,120]];
+ const ROOFS=[[150,150,146],[132,134,132],[150,96,64],[128,80,58],[38,92,170],[46,110,190],[40,120,90],[60,60,64],[176,170,160]];
+ const SLUM=[[-8,110,265,460],[-8,110,655,760],[-8,110,760,860],[-110,-8,960,1060],[-110,-8,860,960]];
+ let nS=0;for(const r of SLUM){const x0=r[0]+7.6,x1=r[1]-7.6,y0=r[2]+7.6,y1=r[3]-7.6;let i=0;
+  for(let x=x0;x<x1-2;x+=6.1,i++){if(i%5===4&&rn()<.85)continue;let j=0;for(let y=y0;y<y1-2;y+=5.7,j++){if(j%6===5&&rn()<.7)continue;if(rn()<.06)continue;
+   const w=R(3.4,5.4),d=R(3.2,5),cx=x+w/2+R(-.4,.4),cy=y+d/2+R(-.4,.4);if(cx+w/2>x1||cy+d/2>y1)continue;
+   if(keep.some(k=>cx>k[0]&&cx<k[2]&&cy>k[1]&&cy<k[3]))continue;if(wet(cx,cy)||roadNear(cx,cy,2.2))continue;
+   const a=R(-.12,.12),ca=Math.cos(a),sa=Math.sin(a);const pts=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([u,v])=>[+(cx+u*ca-v*sa).toFixed(2),+(cy+u*sa+v*ca).toFixed(2)]);
+   const q=rn(),lv=q<.55?1:q<.93?2:3;const h=lv===1?R(3,3.8):lv===2?R(5.8,6.8):R(8.6,9.4);
+   out.push({n:'',p:pts.flat(),h:+h.toFixed(2),lv,mapped:false,c:'#999999',r:'flat',st:'slum',i:'illustrative · basti home',cc:WALLS[Math.floor(rn()*WALLS.length)].slice(),roof:ROOFS[Math.floor(rn()*ROOFS.length)].slice(),noSign:true,tank1:rn()<.2,rock:rn()<.35});nS++}}}
+ DATA.blds.push(...out);
+}
+
 /* ---------- static scene ---------- */
 const units=[];const hits=[];
 const blds=DATA.blds.map(b=>{const p=ccw(pairs(b.p));return Object.assign(b,{pts:p,rgb:hex(b.c),cen:cent(p),ar:Math.abs(area(p))})});
@@ -566,7 +618,7 @@ function drawBuilding(b,pc){
  let clipped=false;if(pc){const cr=pc.clip.map(q=>P(q[0],q[1],h));if(PERSP&&cr.some(q=>q.b)){ctx.globalAlpha=1;return}hits.push({q:pc.poly.map(q=>P(q[0],q[1],h)),b});ctx.save();path(cr);ctx.clip();clipped=true}else hits.push({q:roof,b});
  if(b.r==='hip'){const fs=b.hip.filter(f=>vis3(f.n,cent3(f.pts))).map(f=>({f,d:depth(...cent3(f.pts))}));fs.sort((u,v)=>v.d-u.d);for(const{f}of fs){let s=f.pts.map(q=>P(q[0],q[1],q[2]));if(PERSP&&s.some(p=>p.b)){s=clipProj(f.pts);if(!s)continue}face(s,C([176,88,58],.8+.35*shadeN(...f.n)-.25,1,lit));if(KZ>1.8)tileLines(s,f)}}
  else if(b.r==='tile'){face(roof,C([178,92,62],1,1,lit));if(KZ>1.4){ctx.save();path(roof);ctx.clip();ctx.strokeStyle='rgba(90,40,25,.3)';ctx.lineWidth=.6;const c0=P(b.cen[0],b.cen[1],h);for(let k=-14;k<=14;k++){ctx.beginPath();ctx.moveTo(c0[0]-90,c0[1]+k*KZ*1.1-20);ctx.lineTo(c0[0]+90,c0[1]+k*KZ*1.1+20);ctx.stroke()}ctx.restore()}}
- else{const rv=hsh(b.cen[0]*2.1,b.h);const rc=b.roof||(rv<.16?[196,186,170]:rv<.3?[176,172,166]:rv<.44?[186,160,140]:rv<.56?[160,164,160]:rv<.68?[214,210,200]:rv<.8?[150,104,84]:rv<.9?[128,140,150]:[120,138,112]);face(roof,C(rc,1.08,1,lit&&!b.band));
+ else{const rv=hsh(b.cen[0]*2.1,b.h);const rc=b.roof||(rv<.16?[196,186,170]:rv<.3?[176,172,166]:rv<.44?[186,160,140]:rv<.56?[160,164,160]:rv<.68?[214,210,200]:rv<.8?[150,104,84]:rv<.9?[128,140,150]:[120,138,112]);face(roof,C(rc,1.08,1,lit&&!b.band));if(b.style==='slum')slumRoof(b,roof);
   if(b.inset&&KZ>1.2){const ins=b.inset.map(q=>P(q[0],q[1],h-.45));face(ins,C([150,146,140],.95+.05*hsh(b.h,1),1,lit&&!b.band),ENV.edge);
    if(b.tarp===undefined)b.tarp=hsh(b.h*3,b.cen[1])<(state.w==='monsoon'?.5:.22);if(b.tarp&&KZ>1.4){const c=b.cen,sz=Math.sqrt(b.ar)*.22;const tp=[[c[0]-sz,c[1]-sz*.6],[c[0]+sz,c[1]-sz*.8],[c[0]+sz*.9,c[1]+sz*.7],[c[0]-sz*.8,c[1]+sz*.6]];if(tp.every(q=>pip(q[0],q[1],b.pts))){face(tp.map(q=>P(q[0],q[1],h-.3)),C([46,104,170],1,1),ENV.edge)}}
    // grime streaks on terrace
@@ -583,7 +635,7 @@ function wallText(w,zc,txt,col,maxH){const O=P(w.a[0],w.a[1],0),E=P(w.c[0],w.c[1
 function signName(b,w){b.sn=b.sn||{};if(b.sn[w.i]!==undefined)return b.sn[w.i];const mx=(w.a[0]+w.c[0])/2,my=(w.a[1]+w.c[1])/2;let best=null,bd=16;
  for(const p of DATA.pois){if(p[4])continue;const d=Math.hypot(p[2]-mx,p[3]-my);if(d<bd&&!/Chowk|Statue|Bandar|Tourist|Ferry/.test(p[0])){bd=d;best=p}}
  let n;if(best){best[4]=1;n=best[0]}else if(b.n&&w.i===b.bigWall)n=b.n;else n=SHOPS[Math.floor(hsh(mx,my)*SHOPS.length)];return b.sn[w.i]=n}
-function facade(b,w){const K=KZ,h=b.h;const sh=shadeN(w.nx,w.ny,0);const at=(t,z)=>P(lerp(w.a[0],w.c[0],t),lerp(w.a[1],w.c[1],t),z);
+function facade(b,w){if(b.style==='slum'||b.style==='wall'||b.style==='chawl')return;const K=KZ,h=b.h;const sh=shadeN(w.nx,w.ny,0);const at=(t,z)=>P(lerp(w.a[0],w.c[0],t),lerp(w.a[1],w.c[1],t),z);
  // cornice
  path([at(0,h-.8),at(1,h-.8),at(1,h),at(0,h)]);ctx.fillStyle=C(b.rgb,sh*.8);ctx.fill();
  // floor bands
@@ -607,7 +659,7 @@ function weather(b,w,q){ctx.save();path(q);ctx.clip();const top=[(q[2][0]+q[3][0
  g.addColorStop(0,'rgba(60,50,40,.10)');g.addColorStop(.12,'rgba(255,255,255,0)');g.addColorStop(.8,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(70,55,40,.20)');ctx.fillStyle=g;ctx.fillRect(Math.min(q[0][0],q[1][0],q[2][0],q[3][0])-2,Math.min(q[2][1],q[3][1])-2,Math.abs(q[1][0]-q[0][0])+4,Math.max(q[0][1],q[1][1])-Math.min(q[2][1],q[3][1])+4);
  if(b.style!=='modern'&&KZ>2.6){const n=Math.floor(w.L/2.2);ctx.lineCap='round';for(let k=0;k<n;k++){if(hsh(k*1.7+b.h,w.i)>.45)continue;const tt=(k+.5)/n,len=2+hsh(k,b.lv)*5,z0=b.h-.8-hsh(w.i,k)*4;const s0=P(lerp(w.a[0],w.c[0],tt),lerp(w.a[1],w.c[1],tt),z0),s1=P(lerp(w.a[0],w.c[0],tt),lerp(w.a[1],w.c[1],tt),z0-len);ctx.strokeStyle='rgba(55,50,40,.1)';ctx.lineWidth=KZ*(.4+hsh(k,3)*.6);ctx.beginPath();ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1]);ctx.stroke()}}
  ctx.restore()}
-function windows(b,w){
+function windows(b,w){if(b.style==='slum')return slumWall(b,w);if(b.style==='chawl')return chawlWall(b,w);if(b.style==='wall')return;
  const K=KZ,lv=b.lv,n=Math.max(1,Math.floor(w.L/(b.style==='modern'?2.6:3)));const night=ENV.night;
  let pt;if(PERSP){pt=(t_,z)=>P(lerp(w.a[0],w.c[0],t_),lerp(w.a[1],w.c[1],t_),z)}else{const O=P(w.a[0],w.a[1],0),E=P(w.c[0],w.c[1],0),Z=P(w.a[0],w.a[1],1);const ux=E[0]-O[0],uy=E[1]-O[1],zx=Z[0]-O[0],zy=Z[1]-O[1];pt=(t_,z)=>[O[0]+ux*t_+zx*z,O[1]+uy*t_+zy*z]}
  const paths=new Map();const get=s=>{let p=paths.get(s);if(!p){p=new Path2D();paths.set(s,p)}return p};const add=(s,q)=>{const p=get(s);p.moveTo(q[0][0],q[0][1]);for(let i=1;i<q.length;i++)p.lineTo(q[i][0],q[i][1]);p.closePath()};
@@ -634,8 +686,8 @@ function hipRoof(p,h){const e0=Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]),e1=Ma
  const R1=[c[0]-u[0]*(a-b),c[1]-u[1]*(a-b),h+rise],R2_=[c[0]+u[0]*(a-b),c[1]+u[1]*(a-b),h+rise];const near=q=>((q[0]-c[0])*u[0]+(q[1]-c[1])*u[1])<0?R1:R2_;const faces=[];
  for(let i=0;i<4;i++){const A=p[i],B=p[(i+1)%4];const ra=near(A),rb=near(B);const pts=ra===rb?[[A[0],A[1],h],[B[0],B[1],h],ra]:[[A[0],A[1],h],[B[0],B[1],h],rb,ra];
   const v1=[pts[1][0]-pts[0][0],pts[1][1]-pts[0][1],0],v2=[pts[2][0]-pts[0][0],pts[2][1]-pts[0][1],pts[2][2]-pts[0][2]];let nx=v1[1]*v2[2]-v1[2]*v2[1],ny=v1[2]*v2[0]-v1[0]*v2[2],nz=v1[0]*v2[1]-v1[1]*v2[0];const nl=Math.hypot(nx,ny,nz);if(nz<0){nx=-nx;ny=-ny;nz=-nz}faces.push({pts,n:[nx/nl,ny/nl,nz/nl]})}return faces}
-for(const b of blds){const hv=hsh(b.cen[1]*1.3,b.cen[0]);b.rgb=PAL[Math.floor(hsh(b.cen[0]*.7,b.cen[1]*1.9)*PAL.length)].slice();if(b.r!=='flat')b.rgb=[214,196,164];b.inset=insetPoly(b.pts,.7);
- if(b.pts.length===4&&b.lv<=7&&b.ar<1000&&b.r==='flat'&&hsh(b.cen[0],3)>.42){b.r='hip';b.hip=hipRoof(b.pts,b.h)}else if(b.pts.length>=4&&b.lv<=10&&b.r==='flat'&&hsh(b.cen[1],5)>.72){b.r='tile'}
+for(const b of blds){const hv=hsh(b.cen[1]*1.3,b.cen[0]);b.rgb=PAL[Math.floor(hsh(b.cen[0]*.7,b.cen[1]*1.9)*PAL.length)].slice();if(b.r!=='flat')b.rgb=[214,196,164];b.inset=insetPoly(b.pts,.7);if(b.cc)b.rgb=b.cc.slice();if(b.st==='slum'||b.st==='wall')b.inset=null;
+ if(b.pts.length===4&&b.lv<=7&&b.ar<1000&&b.r==='flat'&&!b.st&&hsh(b.cen[0],3)>.42){b.r='hip';b.hip=hipRoof(b.pts,b.h)}else if(b.pts.length>=4&&b.lv<=10&&b.r==='flat'&&!b.st&&hsh(b.cen[1],5)>.72){b.r='tile'}
  if(b.r==='tile'&&b.pts.length>=4){b.inset=null}b.style=b.st||(b.lv>=7?'modern':hv<.55?'vic':hv<.85?'deco':'modern');b.shut=[[63,125,90],[47,111,143],[122,74,42],[79,143,134],[150,60,50]][Math.floor(hsh(b.cen[0],7)*5)];b.shopFront=/commercial|retail|hotel|yes/.test(b.c+'')||true;let bl=0;for(let i=0;i<b.pts.length;i++){const a=b.pts[i],c=b.pts[(i+1)%b.pts.length];const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L>bl){bl=L;b.bigWall=i}}
  b.shop=[[150,70,60],[70,110,120],[120,100,70],[96,120,80],[130,90,110]][Math.floor(hsh(b.cen[0],b.cen[1])*5)];pushBld(b,b.cen[0],b.cen[1])}
 
@@ -1606,8 +1658,8 @@ function rotorSound(on,sp){try{if(!on||!G.sound){if(HSND)HSND.g.gain.value=0;ret
 
 function radio(en,mr){toast(en,mr)}
 function newJob(){const n=jobN++;const kind=n===0?'crime':n===1?'rescue':n===2?'chase':['crime','rescue','chase','rescue','crime'][Math.floor(rnd()*5)];
- const s=hspot(n<3?90:70,n<3?320:700);if(!s)return;const place=nearName(s.x,s.y);const J={id:n,kind,x:s.x,y:s.y,place,t:0,state:'on'};
- if(kind==='crime'){J.title=CRIMES[Math.floor(rnd()*CRIMES.length)];J.limit=160;J.e=[];const nt=3+Math.floor(rnd()*3);
+ let s=kind==='crime'&&n>0?gangSpot():null;s=s||hspot(n<3?90:70,n<3?320:700);if(!s)return;const G_=s.gang;const place=G_?G_.n:nearName(s.x,s.y);const J={id:n,kind,x:s.x,y:s.y,place,t:0,state:'on',gang:G_};
+ if(kind==='crime'){J.title=G_?(G_.fort?'Raid on gang HQ':'Gang hideout raid'):CRIMES[Math.floor(rnd()*CRIMES.length)];J.limit=G_&&G_.fort?200:160;J.e=[];const nt=G_&&G_.fort?6+Math.floor(rnd()*3):3+Math.floor(rnd()*3);
   const vn={kind:'van',x:s.x,y:s.y,h:Math.atan2(s.ty,s.tx),hp:55,max:55,cd:2,job:J};ENEM.push(vn);J.e.push(vn);
   for(let i=0;i<nt;i++){let x=s.x,y=s.y;for(let k=0;k<20;k++){const a=rnd()*6.28,r=4+rnd()*8;x=s.x+Math.cos(a)*r;y=s.y+Math.sin(a)*r;if(nearOK(x,y)&&!inObst(x,y))break}const t={kind:'thug',x,y,ax:x,ay:y,hp:10,max:10,cd:1.5+rnd()*2,job:J,k:rnd(),wx:0,wy:0};ENEM.push(t);J.e.push(t)}
   radio('Dispatch: '+J.title+' near '+place,'Armed suspects. Neutralise them.')}
@@ -1961,7 +2013,7 @@ drawHUD=function(){const S=Math.min(200,W*(W<700?.36:.17)),x0=16,y0=H-16-64-S,cx
  ctx.save();ctx.beginPath();ctx.rect(x0,y0,S,S);ctx.fillStyle='rgba(28,34,38,.82)';ctx.fill();ctx.clip();ctx.translate(cx,cy);ctx.rotate(rot);
  const M=(x,y)=>[(x-PL.x)*m,-(y-PL.y)*m];
  ctx.fillStyle='rgba(70,96,110,.55)';for(const p of seaPolys){ctx.beginPath();p.forEach((q,i)=>{const s=M(q[0],q[1]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])});ctx.fill()}
- ctx.fillStyle='rgba(120,130,134,.35)';for(const b of blds){if(Math.abs(b.cen[0]-PL.x)>200||Math.abs(b.cen[1]-PL.y)>200)continue;ctx.beginPath();b.pts.forEach((q,i)=>{const s=M(q[0],q[1]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])});ctx.fill()}
+ for(const b of blds){if(Math.abs(b.cen[0]-PL.x)>200||Math.abs(b.cen[1]-PL.y)>200)continue;ctx.fillStyle=b.style==='chawl'?'rgba(200,64,60,.7)':b.style==='slum'?'rgba(150,126,104,.32)':'rgba(120,130,134,.35)';ctx.beginPath();b.pts.forEach((q,i)=>{const s=M(q[0],q[1]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])});ctx.fill()}
  ctx.strokeStyle='rgba(205,214,216,.55)';ctx.lineCap='round';for(const r of drive){ctx.lineWidth=Math.max(1,r.w*m*.9);ctx.beginPath();r.pts.forEach((q,i)=>{const s=M(q[0],q[1]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])});ctx.stroke()}
  const R=S*.68,t=performance.now();
  const icon=(x,y,col,kind,r)=>{const p=M(x,y);const d=Math.hypot(p[0],p[1]);const q=d>R?[p[0]/d*R,p[1]/d*R]:p;ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(-rot);ctx.fillStyle=col;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1;ctx.beginPath();if(kind==='dia'){ctx.moveTo(0,-r);ctx.lineTo(r,0);ctx.lineTo(0,r);ctx.lineTo(-r,0);ctx.closePath()}else if(kind==='tri'){ctx.moveTo(0,-r);ctx.lineTo(r,r*.8);ctx.lineTo(-r,r*.8);ctx.closePath()}else if(kind==='sq')ctx.rect(-r,-r,2*r,2*r);else ctx.arc(0,0,r,0,7);ctx.fill();ctx.stroke();ctx.restore()};
@@ -1999,7 +2051,7 @@ function buildPoster(){const sx=x=>(x-X0).toFixed(1),sy=y=>(Y1-y).toFixed(1);con
  const major=GLOWR.filter(r=>!r.md&&!r.br).map(r=>lineOf(r.pts)).join('');const md=GLOWR.filter(r=>r.md).map(r=>lineOf(r.pts)).join('');const br=roads.filter(r=>r.br).map(r=>lineOf(r.pts)).join('');
  // queen's necklace: lamp dots along Marine Drive's sea side
  let neck='';for(const r of roads.filter(r=>r.md)){for(let d=0;d<r.len;d+=7){const[x,y]=along(r.pts,d);neck+=`<circle cx="${sx(x)}" cy="${sy(y)}" r="2.6"/>`}}
- const pins=[['Gateway of India',90,-15,'r'],['Taj Mahal Palace',-51,-50,'l'],["Queen's Necklace",-150,-330,'r'],['Shivaji Park',-110,362,'r'],['Sea Link',-262,560,'l'],['Juhu Circle',-110,860,'r'],['Juhu Beach',-278,930,'l']];
+ const pins=[['Gateway of India',90,-15,'r'],['Taj Mahal Palace',-51,-50,'l'],["Queen's Necklace",-150,-330,'r'],['Shivaji Park',-110,362,'l'],['Kala Qila · gang HQ',51,362,'r'],['Sea Link',-262,560,'l'],['Juhu Circle',-110,860,'r'],['Juhu Beach',-278,930,'l']];
  const pinSvg=pins.map(([n,x,y,s])=>{const X=+sx(x),Y=+sy(y),tx=s==='r'?Wm+28:-28;return`<g class="pin"><circle cx="${X}" cy="${Y}" r="20" fill="url(#pg)"/><circle cx="${X}" cy="${Y}" r="5.5" fill="${NP.gold}"/><path d="M${X} ${Y}H${(X+tx)/2}L${tx} ${Y}" stroke="${NP.gold}" stroke-width="1.4" fill="none" opacity=".6"/><text x="${tx+(s==='r'?10:-10)}" y="${Y+9}" text-anchor="${s==='r'?'start':'end'}">${n.toUpperCase()}</text></g>`}).join('');
  const dist=[['COLABA',-60,-130],['NARIMAN POINT',-170,-420],['WORLI',40,250],['DADAR',-60,420],['MAHIM BAY',0,560],['BANDRA',-40,720],['JUHU',-120,1000]].map(([n,x,y])=>`<text class="dist" x="${sx(x)}" y="${sy(y)}">${n}</text>`).join('');
  return`<svg viewBox="-450 -20 ${Wm+900} ${Hm+40}" preserveAspectRatio="xMidYMid meet" aria-label="Map of Mumbai at night">
@@ -2064,6 +2116,64 @@ function nightPost(now){if(!ENV.night)return;const t=now/1000;
 drawBeam=(f=>function(now){if(!state.play)return;f(now)})(drawBeam);
 // glints + grade run before the helicopter overlay (inside roadGlow, which drawBeam calls first)
 roadGlow=(f=>function(){nightPost(performance.now());f()})(roadGlow);
+
+// ================= Basti + gang chawl rendering, props and gameplay hooks =================
+// wall painter for shacks: patchwork panels, a door and a small window
+function slumWall(b,w){const K=KZ;if(K<1.3)return;const night=ENV.night;const O=P(w.a[0],w.a[1],0),E=P(w.c[0],w.c[1],0),Z=P(w.a[0],w.a[1],1);const ux=E[0]-O[0],uy=E[1]-O[1],zx=Z[0]-O[0],zy=Z[1]-O[1];const pt=(t,z)=>[O[0]+ux*t+zx*z,O[1]+uy*t+zy*z];
+ const sh=shadeN(w.nx,w.ny,0),hs=hsh(b.cen[0]*3+w.i,b.cen[1]);
+ // tin / plywood patch
+ if(hs<.55){const t0=.1+hs*.4,t1=Math.min(.95,t0+.35),z1=Math.min(b.h-.3,2.6+hs*2);const pc=hs<.25?[150,150,146]:hs<.4?[150,96,64]:[176,150,110];ctx.fillStyle=C(pc,sh*.95);ctx.beginPath();const q=[pt(t0,.3),pt(t1,.3),pt(t1,z1),pt(t0,z1)];ctx.moveTo(q[0][0],q[0][1]);for(const s of q.slice(1))ctx.lineTo(s[0],s[1]);ctx.fill();
+  if(K>3.2){ctx.strokeStyle=C(pc,sh*.7);ctx.lineWidth=.6;ctx.beginPath();const n=Math.floor((t1-t0)*w.L/.45);for(let k=1;k<n;k++){const tt=t0+(t1-t0)*k/n,a=pt(tt,.3),c=pt(tt,z1);ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1])}ctx.stroke()}}
+ // door (lit at night on some homes) + window per floor
+ if(w.L>2.4){const dc=hsh(w.i,b.h*7);const t0=.18+dc*.4,t1=t0+Math.min(.3,.9/w.L);const lit=night&&dc<.55;ctx.fillStyle=lit?'rgba(236,160,70,.92)':night?'rgba(20,22,30,.95)':C(dc<.3?[46,110,150]:dc<.6?[96,64,44]:[40,40,44],sh);const q=[pt(t0,0),pt(t1,0),pt(t1,2),pt(t0,2)];ctx.beginPath();ctx.moveTo(q[0][0],q[0][1]);for(const s of q.slice(1))ctx.lineTo(s[0],s[1]);ctx.fill();
+  for(let f=0;f<b.lv;f++){const wt=f===0?Math.min(.9,t1+.12):.35+hsh(f,w.i)*.3,ww=Math.min(.22,.8/w.L);const z0=f*3.1+1.1,zz=z0+.8;if(f===0&&wt+ww>.95)continue;const on=night&&hsh(f*3,b.cen[0]+w.i)<.45;ctx.fillStyle=on?'rgba(226,176,96,.85)':night?'rgba(18,20,28,.9)':C([40,46,52],sh);const q2=[pt(wt,z0),pt(wt+ww,z0),pt(wt+ww,zz),pt(wt,zz)];ctx.beginPath();ctx.moveTo(q2[0][0],q2[0][1]);for(const s of q2.slice(1))ctx.lineTo(s[0],s[1]);ctx.fill()}}}
+// corrugated roof lines + stones holding the sheets down
+function slumRoof(b,roof){if(KZ<1.8)return;const p=b.pts;const a=p[0],c=p[1],d=p[3];const n=Math.max(3,Math.floor(Math.hypot(c[0]-a[0],c[1]-a[1])/(KZ>4?.55:.9)));ctx.strokeStyle=C(b.roof,.72);ctx.lineWidth=Math.max(.5,KZ*.09);ctx.beginPath();
+ for(let k=1;k<n;k++){const t=k/n;const s0=P(lerp(a[0],c[0],t),lerp(a[1],c[1],t),b.h),s1=P(lerp(a[0],c[0],t)+d[0]-a[0],lerp(a[1],c[1],t)+d[1]-a[1],b.h);ctx.moveTo(s0[0],s0[1]);ctx.lineTo(s1[0],s1[1])}ctx.stroke();
+ if(b.rock){ctx.fillStyle=C([70,66,60],1);for(let k=0;k<4;k++){const s=P(b.cen[0]+(hsh(k,b.h)-.5)*2.4,b.cen[1]+(hsh(b.h,k)-.5)*2.4,b.h+.1);ctx.fillRect(s[0]-KZ*.2,s[1]-KZ*.2,KZ*.4,KZ*.4)}}}
+// chawl walls: open galleries on every floor, rows of doors, railings and washing
+function chawlWall(b,w){const K=KZ;if(K<1.05)return;const night=ENV.night;const O=P(w.a[0],w.a[1],0),E=P(w.c[0],w.c[1],0),Z=P(w.a[0],w.a[1],1);const ux=E[0]-O[0],uy=E[1]-O[1],zx=Z[0]-O[0],zy=Z[1]-O[1];const pt=(t,z)=>[O[0]+ux*t+zx*z,O[1]+uy*t+zy*z];
+ const sh=shadeN(w.nx,w.ny,0);const quad=(p,t0,t1,z0,z1)=>{const q=[pt(t0,z0),pt(t1,z0),pt(t1,z1),pt(t0,z1)];p.moveTo(q[0][0],q[0][1]);p.lineTo(q[1][0],q[1][1]);p.lineTo(q[2][0],q[2][1]);p.lineTo(q[3][0],q[3][1]);p.closePath()};
+ const gal=new Path2D(),doorsD=new Path2D(),doorsL=new Path2D(),slab=new Path2D(),rail=new Path2D(),wash=[new Path2D(),new Path2D(),new Path2D(),new Path2D()];
+ const m=.6/w.L,nd=Math.max(1,Math.floor(w.L/3.2));
+ for(let f=0;f<b.lv;f++){const zs=1.4+f*3.4-.1;
+  if(f===0){for(let k=0;k<nd;k++){const t0=(k+.25)/nd,t1=(k+.75)/nd;const on=night&&hsh(k+b.h,w.i*5)<.5;quad(on?doorsL:doorsD,t0,t1,0,2.3)}continue}
+  quad(gal,m,1-m,zs+.25,zs+3.05);quad(slab,0,1,zs-.12,zs+.25);
+  for(let k=0;k<nd;k++){const t0=(k+.3)/nd,t1=(k+.62)/nd;const on=night&&hsh(k*1.7+f,w.i+b.cen[0])<.42;quad(on?doorsL:doorsD,t0,t1,zs+.3,zs+2.4)}
+  if(K>1.6){const r0=pt(m,zs+1.25),r1=pt(1-m,zs+1.25);rail.moveTo(r0[0],r0[1]);rail.lineTo(r1[0],r1[1]);if(K>2.3){const np=Math.floor(w.L/1.1);for(let k=0;k<=np;k++){const t=m+(1-2*m)*k/np,a=pt(t,zs+.25),c=pt(t,zs+1.25);rail.moveTo(a[0],a[1]);rail.lineTo(c[0],c[1])}}}
+  if(K>1.8){const nw=Math.floor(w.L/2.2);for(let k=0;k<nw;k++){const hv=hsh(k*2.3+f,b.cen[1]+w.i);if(hv>.45)continue;const t0=m+(1-2*m)*(k/nw)+.01,t1=t0+Math.min(.08,1.1/w.L);quad(wash[Math.floor(hv*8.9)%4],t0,t1,zs+.55,zs+1.2)}}}
+ ctx.fillStyle=night?'rgba(16,16,22,.94)':C([58,48,44],sh*.9);ctx.fill(gal);
+ ctx.fillStyle=C(b.rgb,sh*.82);ctx.fill(slab);
+ ctx.fillStyle=night?'rgba(26,24,30,.95)':C([84,64,48],sh);ctx.fill(doorsD);
+ ctx.fillStyle=night?'rgba(232,160,74,.88)':C([170,120,70],sh);ctx.fill(doorsL);
+ ctx.strokeStyle=night?'rgba(120,110,100,.7)':C([40,40,42],sh);ctx.lineWidth=Math.max(.6,K*.12);ctx.stroke(rail);
+ const WC=[[200,40,50],[240,200,60],[40,120,200],[240,240,236]];for(let i=0;i<4;i++){ctx.fillStyle=C(WC[i],sh);ctx.fill(wash[i])}
+ // parapet cornice
+ const c=new Path2D();quad(c,0,1,b.h-.7,b.h);ctx.fillStyle=C(b.rgb,sh*.75);ctx.fill(c)}
+// ---- props: gang flags on the roofs, gate posts ----
+function flagUnit(x,y,z,col,trim){const f=[...prismF(x,y,.12,6,z,z+5,'#2a2a2a'),...boxF([x,y],[1,0],[0,1],.12,2.9,-.04,.04,z+3.3,z+4.9,col),...boxF([x,y],[1,0],[0,1],.12,2.9,-.05,.05,z+3.15,z+3.3,trim)];return meshUnit(f,x,y,z,{thin:true})}
+for(const b of blds){if(b.style!=='chawl')continue;if(b.tower||hsh(b.cen[0],b.cen[1])<.35){const fort=/Kala Qila/.test(b.n);units.push(flagUnit(b.cen[0],b.cen[1],b.h,fort?'#141414':(hsh(b.cen[1],2)<.5?'#c0392b':'#e67e22'),fort?'#b81d24':'#f5d68e'))}}
+for(const[x,y0]of GATES.map(g=>[g[0],g[1]]))for(const s of[-1,1])units.push(meshUnit([...boxF([x+s*6.6,y0],[1,0],[0,1],-.9,.9,-.9,.9,0,6.2,'#5d5550',{top:'#3a3532'}),...boxF([x+s*6.6,y0],[1,0],[0,1],-1.1,1.1,-1.1,1.1,6.2,6.8,'#3a3532')],x+s*6.6,y0,0,{thin:true}));
+for(const b of blds)if(b.style==='slum'&&b.tank1&&b.r==='flat'&&b.tanks&&!b.tanks.length)b.tanks.push([b.cen[0],b.cen[1]]);
+// ---- night overlays: festoon lights in courtyards, fortress searchlights, gang labels ----
+function gangOverlay(now){const t=now/1000;
+ if(ENV.night){ctx.save();ctx.globalCompositeOperation='lighter';for(const[a,b]of STRINGS){const n=18;ctx.strokeStyle='rgba(40,30,20,.5)';ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<=n;k++){const u=k/n;const s=P(lerp(a[0],b[0],u),lerp(a[1],b[1],u),lerp(a[2],b[2],u)-Math.sin(u*Math.PI)*1.6);k?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])}ctx.stroke();
+  for(let k=1;k<n;k++){const u=k/n;const s=P(lerp(a[0],b[0],u),lerp(a[1],b[1],u),lerp(a[2],b[2],u)-Math.sin(u*Math.PI)*1.6);const tw=.6+.4*Math.sin(t*3+k*1.3);const c=k%3===0?'255,90,70':k%3===1?'255,214,110':'120,220,255';ctx.fillStyle=`rgba(${c},${.75*tw})`;ctx.beginPath();ctx.arc(s[0],s[1],Math.max(1.4,KZ*.3),0,7);ctx.fill()}}ctx.restore()}
+ // searchlights sweeping from the fortress towers
+ for(const g of GANG){if(!g.fort)continue;for(const[i,sx,sy]of[[0,-1,-1],[1,1,1]]){const tx=g.cx+sx*(g.A-7),ty=g.cy+sy*(g.B-7);const ang=t*.55+i*Math.PI+Math.sin(t*.3+i)*.6;const L=70,sp=.18;const gx=tx+Math.cos(ang)*L,gy=ty+Math.sin(ang)*L;
+  const top=P(tx,ty,30.5),l=P(tx+Math.cos(ang-sp)*L,ty+Math.sin(ang-sp)*L,0),r=P(tx+Math.cos(ang+sp)*L,ty+Math.sin(ang+sp)*L,0),c=P(gx,gy,0);
+  ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createLinearGradient(top[0],top[1],c[0],c[1]);gr.addColorStop(0,'rgba(255,246,220,.28)');gr.addColorStop(1,'rgba(255,246,220,.05)');ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(top[0],top[1]);ctx.lineTo(l[0],l[1]);ctx.lineTo(r[0],r[1]);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,246,220,.16)';ctx.beginPath();for(let k=0;k<=20;k++){const a=k/20*6.283;const s=P(gx+Math.cos(a)*L*sp*1.05,gy+Math.sin(a)*L*sp*1.05,0);k?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])}ctx.fill();ctx.restore();
+  // helicopter caught in the beam: guards are alerted (enemy fire is more accurate)
+  if(state.play&&Math.hypot(PL.x-gx,PL.y-gy)<L*sp*1.2){HL.spotted=Math.max(HL.spotted||0,1.5)}}}
+ // gang territory labels near the player
+ if(state.play){ctx.save();ctx.textAlign='center';ctx.textBaseline='bottom';for(const g of GANG){const d=Math.hypot(g.x-PL.x,g.y-PL.y);if(d>190)continue;const s=P(g.x,g.y,g.fort?34:20);const a=clamp((190-d)/60,0,1)*.9;ctx.font=`600 ${g.fort?12:11}px "Barlow","Barlow Condensed",sans-serif`;ctx.letterSpacing='2px';ctx.lineWidth=3;ctx.strokeStyle=`rgba(0,0,0,${a*.7})`;const T=g.n.toUpperCase();ctx.strokeText(T,s[0],s[1]);ctx.fillStyle=`rgba(255,${g.fort?96:150},${g.fort?84:110},${a})`;ctx.fillText(T,s[0],s[1]);ctx.font=`500 9.5px "Barlow",sans-serif`;ctx.letterSpacing='3px';ctx.fillStyle=`rgba(232,236,236,${a*.7})`;ctx.fillText(g.fort?'GANG HQ · FORTRESS':'GANG TERRITORY',s[0],s[1]+13);ctx.letterSpacing='0px'}ctx.restore()}}
+roadGlow=(f=>function(){f();gangOverlay(performance.now())})(roadGlow);
+// crime jobs: half of them are raids on a gang chawl
+function gangSpot(){if(rnd()>.5||!GANG.length)return null;const g=GANG[Math.floor(rnd()*GANG.length)];if(Math.hypot(g.x-PL.x,g.y-PL.y)<70)return null;const c=g.court;return{x:c[0],y:c[1],r:drive[0],d:0,tx:1,ty:0,gang:g}}
+// spotted by a searchlight: enemies shoot straighter for a moment
+shoot=(f=>function(x,y,z,dmg,spread){f(x,y,z,dmg,HL.spotted>0?spread*.45:spread)})(shoot);
+heliUpdate=(f=>function(dt){HL.spotted=Math.max(0,(HL.spotted||0)-dt);f(dt)})(heliUpdate);updPlayer=heliUpdate;
 
 $('muteBtn').onclick=()=>{G.sound=!G.sound;$('muteBtn').innerHTML='<kbd>M</kbd>'+(G.sound?'SOUND':'MUTED');if(!G.sound)rotorSound(false,0)};addEventListener('keydown',e=>{if(state.play&&e.code==='KeyM'&&!e.repeat)$('muteBtn').onclick()});
 $('exitBtn').onclick=()=>stopPlay();

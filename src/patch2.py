@@ -50,7 +50,7 @@ rep('const seaPolys=DATA.sea.map(pairs)','const SQC=18;const squash=z=>z<=SQC?z:
 rep('#setBtn{display:none}','#setBtn{display:none}\nbody.play canvas{cursor:crosshair}')
 # roof variety: more pitched tile roofs on low/mid-rise blocks, more flat-roof colours
 rep("if(b.pts.length===4&&b.lv<=4&&b.ar<700&&b.r==='flat'&&hsh(b.cen[0],3)>.55){b.r='hip';b.hip=hipRoof(b.pts,b.h)}",
- "if(b.pts.length===4&&b.lv<=7&&b.ar<1000&&b.r==='flat'&&hsh(b.cen[0],3)>.42){b.r='hip';b.hip=hipRoof(b.pts,b.h)}else if(b.pts.length>=4&&b.lv<=10&&b.r==='flat'&&hsh(b.cen[1],5)>.72){b.r='tile'}")
+ "if(b.pts.length===4&&b.lv<=7&&b.ar<1000&&b.r==='flat'&&!b.st&&hsh(b.cen[0],3)>.42){b.r='hip';b.hip=hipRoof(b.pts,b.h)}else if(b.pts.length>=4&&b.lv<=10&&b.r==='flat'&&!b.st&&hsh(b.cen[1],5)>.72){b.r='tile'}")
 rep("const rc=b.roof||(rv<.3?[196,186,170]:rv<.6?[176,172,166]:rv<.8?[186,160,140]:[160,164,160]);",
  "const rc=b.roof||(rv<.16?[196,186,170]:rv<.3?[176,172,166]:rv<.44?[186,160,140]:rv<.56?[160,164,160]:rv<.68?[214,210,200]:rv<.8?[150,104,84]:rv<.9?[128,140,150]:[120,138,112]);")
 # night-only world: sodium-vapour nocturne
@@ -60,6 +60,12 @@ rep("rgba(255,205,140,.14)');gg.addColorStop(1,'rgba(255,200,120,0)')","rgba(229
 rep("const r=Math.min(PERSP?38:90,(PERSP?CP.F/dd:cam.K)*5);","const r=Math.min(PERSP?38:120,(PERSP?CP.F/dd:cam.K)*8);")
 # floodlit landmarks: warm, shaded, high contrast instead of flat orange
 rep("if(lit&&ENV.night){r=r*.95+40;g=g*.78+22;b=b*.45}","if(lit&&ENV.night){const k=.5+.62*Math.pow(Math.min(f,1.15),2.2);r=r*.66*k+34*k;g=g*.52*k+20*k;b=b*.34*k+12*k}")
+# basti + gang chawls
+rep('/* ---------- static scene ---------- */',open('slumgen.js',encoding='utf-8').read()+'\n/* ---------- static scene ---------- */')
+rep("function windows(b,w){","function windows(b,w){if(b.style==='slum')return slumWall(b,w);if(b.style==='chawl')return chawlWall(b,w);if(b.style==='wall')return;")
+rep("function facade(b,w){const K=KZ,h=b.h;","function facade(b,w){if(b.style==='slum'||b.style==='wall'||b.style==='chawl')return;const K=KZ,h=b.h;")
+rep("face(roof,C(rc,1.08,1,lit&&!b.band));","face(roof,C(rc,1.08,1,lit&&!b.band));if(b.style==='slum')slumRoof(b,roof);")
+rep("if(b.r!=='flat')b.rgb=[214,196,164];b.inset=insetPoly(b.pts,.7);","if(b.r!=='flat')b.rgb=[214,196,164];b.inset=insetPoly(b.pts,.7);if(b.cc)b.rgb=b.cc.slice();if(b.st==='slum'||b.st==='wall')b.inset=null;")
 # engine patches
 rep('PERSP=state.play&&PL.cm===0;','PERSP=false;')
 rep('if(state.play&&v.x!==undefined){const dx=PL.x-v.x','if(false&&v.x!==undefined){const dx=PL.x-v.x')
